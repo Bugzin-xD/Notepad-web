@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Terminal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link id="tema-css" rel="stylesheet" href="style.css">
+    <link rel="icon" href="img/favicon.png" id="logo">
+</head>
+<body>
+    <a onclick="alternarTema()">
+        <img id="icone-tema" src="img/claro.svg" title="Trocar Tema" draggable="false">
+    </a>
+
+    <h1 class="title" id="main-title"><span class="simbolo">>_ </span>Terminal</h1>
+
+    <div class="container" contenteditable="false">
+        <span class="simbolo-input">_</span>
+        <textarea class="input" spellcheck="false" placeholder="Terminal V1.0"></textarea>
+    </div>
+
+    <button class="send" id="btnSalvar">Save</button>
+
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <p class="name" id="name"><span class="simbolo">>_</span> Name of archive:</p>
+            <input type="text" id="nomeArquivo" class="input-modal" placeholder="Archive" spellcheck="false" autocomplete="off">
+            <div class="modal-btns">
+                <button id="confirmar" class="btn">Confirm</button>
+                <button id="cancelar" class="btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const area = document.querySelector('.input');
+        const cursor = document.querySelector('.simbolo-input');
+        const temaTag = document.getElementById('tema-css');
+        const iconeTema = document.getElementById('icone-tema');
+        const tituloPagina = document.getElementById('main-title');
+        const name = document.getElementById('name');
+        const icon = document.getElementById('logo');
+        
+        const modal = document.getElementById('modal');
+        const btnSalvar = document.getElementById('btnSalvar');
+        const btnConfirmar = document.getElementById('confirmar');
+        const btnCancelar = document.getElementById('cancelar');
+        const nomeArquivoInput = document.getElementById('nomeArquivo');
+
+        function alternarTema() {
+            if (temaTag.getAttribute('href').includes('style.css')) {
+                // NOTEPAD
+                temaTag.setAttribute('href', 'notepad/notepad.css');
+                iconeTema.src = 'img/escuro.svg';
+                icon.href = 'img/favicon_notepad.png';
+                area.placeholder = "An cool thing to write here...";
+                tituloPagina.innerHTML = "Notepad";
+                name.innerHTML = "Archive name:";
+                document.title = "Notepad";
+            } else {
+                // TERMINAL
+                temaTag.setAttribute('href', 'style.css');
+                iconeTema.src = 'img/claro.svg';
+                icon.href = 'img/favicon.png';
+                area.placeholder = "Terminal V1.0";
+                tituloPagina.innerHTML = '<span class="simbolo">>_ </span>Terminal';
+                document.title = "Terminal";
+            }
+            
+            setTimeout(updateCursor, 50);
+        }
+
+        function getCaretCoordinates() {
+            const mirror = document.createElement('div');
+            const style = window.getComputedStyle(area);
+            
+            const properties = [
+                'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing',
+                'textTransform', 'wordSpacing', 'textIndent', 'whiteSpace', 'wordBreak',
+                'paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom',
+                'borderLeftWidth', 'borderRightWidth', 'borderTopWidth', 'borderBottomWidth',
+                'lineHeight', 'boxSizing', 'width'
+            ];
+
+            properties.forEach(prop => {
+                mirror.style[prop] = style[prop];
+            });
+
+            mirror.style.position = 'absolute';
+            mirror.style.visibility = 'hidden';
+            mirror.style.whiteSpace = 'pre-wrap';
+            mirror.style.wordWrap = 'break-word';
+            mirror.style.width = area.clientWidth + 'px';
+
+            const textBefore = area.value.substring(0, area.selectionStart);
+            mirror.textContent = textBefore;
+
+            const span = document.createElement('span');
+            span.textContent = area.value.substring(area.selectionStart, area.selectionStart + 1) || '\u200c';
+            mirror.appendChild(span);
+
+            document.body.appendChild(mirror);
+            
+            const left = span.offsetLeft + area.offsetLeft - area.scrollLeft;
+            const top = span.offsetTop + area.offsetTop - area.scrollTop;
+
+            document.body.removeChild(mirror);
+
+            return { left, top };
+        }
+
+        function updateCursor() {
+            requestAnimationFrame(() => {
+                const coords = getCaretCoordinates();
+                cursor.style.left = coords.left + "px";
+                cursor.style.top = coords.top + "px";
+            });
+        }
+
+        area.addEventListener('input', updateCursor);
+        area.addEventListener('click', updateCursor);
+        area.addEventListener('keyup', updateCursor);
+        area.addEventListener('scroll', updateCursor);
+        area.addEventListener('paste', () => setTimeout(updateCursor, 10));
+        window.addEventListener('resize', updateCursor);
+
+        btnSalvar.onclick = () => modal.style.display = "block";
+        btnCancelar.onclick = () => modal.style.display = "none";
+        
+
+        btnConfirmar.onclick = () => {
+            const texto = area.value;
+            let nome = nomeArquivoInput.value.trim() || "Archive";
+            
+            const blob = new Blob([texto], { type: 'text/plain' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${nome}.txt`;
+            link.click();
+            
+            modal.style.display = "none";
+        };
+    </script>
+</body>
+</html>
